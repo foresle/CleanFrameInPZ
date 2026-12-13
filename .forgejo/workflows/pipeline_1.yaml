@@ -1,0 +1,62 @@
+name: Pipeline 1
+on:
+  push:
+    branches:
+      # A single star stops at a slash and skips branches like feature/name.
+      - "**"
+    tags:
+      - "*"
+
+jobs:
+  check:
+    name: Check
+    runs-on: docker
+    container:
+      image: ghcr.io/astral-sh/uv:python3.14-alpine
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the dependencies
+        run: apk add --no-cache nodejs bash openjdk25-jdk
+        shell: sh
+      - name: Checkout the repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.FORGEJO_REF }}
+      # The version is pinned because a new ruff release can add rules to the selected groups.
+      - name: Run the linter
+        run: uvx ruff@0.17.6 check .
+      - name: Check the formatting
+        run: uvx ruff@0.17.6 format --check .
+      # The build compiles the Java code with every compiler warning treated as an error.
+      - name: Build the mod
+        run: python3 .forgejo/scripts/build.py 0.0.0
+  release:
+    name: Release
+    if: ${{ startsWith(forgejo.ref, 'refs/tags/') }}
+    needs: check
+    runs-on: docker
+    container:
+      image: ghcr.io/astral-sh/uv:python3.14-alpine
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the dependencies
+        run: apk add --no-cache nodejs bash git openjdk25-jdk
+        shell: sh
+      # git-cliff reads the commits since the previous release tag, so the whole history is needed.
+      - name: Checkout the repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.FORGEJO_REF }}
+          fetch-depth: 0
+      - name: Build the mod
+        run: python3 .forgejo/scripts/build.py ${{ env.FORGEJO_REF_NAME }}
+      - name: Generate the release notes
+        run: uvx git-cliff --current --strip all --output release-notes.md
+      - name: Publish the release
+        run: python3 .forgejo/scripts/create_release.py release-notes.md build/CleanFrameInPZ-${{ env.FORGEJO_REF_NAME }}.zip
+        env:
+          RELEASE_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
