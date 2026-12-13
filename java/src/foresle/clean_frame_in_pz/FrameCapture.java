@@ -1,0 +1,153 @@
+package foresle.clean_frame_in_pz;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import zombie.GameTime;
+import zombie.ZomboidFileSystem;
+import zombie.core.Core;
+import zombie.core.PerformanceSettings;
+import zombie.core.SpriteRenderer;
+
+/**
+ * Decides on the main game thread which frames go to the video and queues their capture.
+ * <p>
+ * Called from patches that ByteBuddy inlines into {@code IngameState}, so every entry point is public.
+ * <p>
+ * Frame duplication is on unless the JVM property {@code clean_frame_in_pz.duplicate_frames} is set to {@code false}.
+ */
+public final class FrameCapture {
+    private static final String LOG_PREFIX = "[CleanFrameInPZ] ";
+    private static final String DUPLICATE_FRAMES_PROPERTY = "clean_frame_in_pz.duplicate_frames";
+    private static final String VIDEOS_DIRECTORY_NAME = "Videos";
+    private static final long NANOSECONDS_PER_SECOND = 1_000_000_000L;
+
+    private static Recording recording;
+    private static boolean disabledUntilSessionEnd;
+    private static boolean uncappedWarningLogged;
+    private static boolean duplicateFrames;
+    private static long previousFrameNanoseconds;
+    private static long videoTimeNanoseconds;
+    private static long queuedFrameCount;
+
+    private FrameCapture() {
+    }
+
+    public static void onRenderFrameUI() {
+        try {
+            captureFrame();
+        } catch (RuntimeException exception) {
+            log("Frame capture failed, recording is off until the game session ends: " + exception + ".");
+            exception.printStackTrace(System.out);
+            stopRecording();
+            disabledUntilSessionEnd = true;
+        }
+    }
+
+    private static void captureFrame() {
+        if (disabledUntilSessionEnd) {
+            return;
+        }
+        if (GameTime.isGamePaused()) {
+            // Time spent on pause must not count as video time.
+            previousFrameNanoseconds = 0;
+            return;
+        }
+        if (PerformanceSettings.instance.isFramerateUncapped()) {
+            if (!uncappedWarningLogged) {
+                log("Uncapped frame rate is not supported, nothing is recorded until the frame rate is capped.");
+                uncappedWarningLogged = true;
+            }
+            stopRecording();
+            return;
+        }
+        uncappedWarningLogged = false;
+
+        if (recording != null && recording.isFinished()) {
+            // The writer has already logged why it stopped.
+            recording = null;
+            disabledUntilSessionEnd = true;
+            return;
+        }
+
+        int width = Core.getInstance().getScreenWidth();
+        int height = Core.getInstance().getScreenHeight();
+        int framesPerSecond = PerformanceSettings.getLockFPS();
+        if (recording != null && !recording.matches(width, height, framesPerSecond)) {
+            stopRecording();
+        }
+        if (recording == null && !startRecording(width, height, framesPerSecond)) {
+            disabledUntilSessionEnd = true;
+            return;
+        }
+
+        int copies = countCopies(framesPerSecond);
+        if (copies > 0) {
+            SpriteRenderer.instance.drawGeneric(new CaptureDrawer(recording, copies));
+        }
+    }
+
+    /**
+     * Returns how many times the current frame goes into the video.
+     * <p>
+     * Without duplication every frame is written once. With duplication the video timeline follows real time
+     * without pauses: when the game gives fewer frames than its frame rate, a frame is repeated to fill the gap.
+     */
+    private static int countCopies(int framesPerSecond) {
+        long nowNanoseconds = System.nanoTime();
+        long framePeriodNanoseconds = NANOSECONDS_PER_SECOND / framesPerSecond;
+        long elapsedNanoseconds = previousFrameNanoseconds == 0 ? framePeriodNanoseconds : nowNanoseconds - previousFrameNanoseconds;
+        previousFrameNanoseconds = nowNanoseconds;
+
+        if (!duplicateFrames) {
+            queuedFrameCount++;
+            return 1;
+        }
+        videoTimeNanoseconds += elapsedNanoseconds;
+        long targetFrameCount = Math.round((double) videoTimeNanoseconds * framesPerSecond / NANOSECONDS_PER_SECOND);
+        int copies = (int) Math.max(0, targetFrameCount - queuedFrameCount);
+        queuedFrameCount += copies;
+        return copies;
+    }
+
+    private static boolean startRecording(int width, int height, int framesPerSecond) {
+        String duplicateFramesValue = System.getProperty(DUPLICATE_FRAMES_PROPERTY, "true");
+        switch (duplicateFramesValue) {
+            case "true" -> duplicateFrames = true;
+            case "false" -> duplicateFrames = false;
+            default -> {
+                log("Property " + DUPLICATE_FRAMES_PROPERTY + " is '" + duplicateFramesValue
+                        + "', expected true or false. Recording is off until the game session ends.");
+                return false;
+            }
+        }
+
+        Path videosDirectory = Path.of(ZomboidFileSystem.instance.getCacheDirSub(VIDEOS_DIRECTORY_NAME));
+        try {
+            Files.createDirectories(videosDirectory);
+            recording = Recording.start(videosDirectory, width, height, framesPerSecond);
+        } catch (IOException exception) {
+            log("Can't start recording, recording is off until the game session ends: " + exception + ".");
+            return false;
+        }
+        previousFrameNanoseconds = 0;
+        videoTimeNanoseconds = 0;
+        queuedFrameCount = 0;
+        log("Recording started: " + recording.path() + " (duplicate frames: " + duplicateFrames + ").");
+        return true;
+    }
+
+    private static void stopRecording() {
+        if (recording == null) {
+            return;
+        }
+        recording.finish();
+        log("Recording stopped after " + queuedFrameCount + " frames: " + recording.path() + ".");
+        recording = null;
+    }
+
+    static void log(String message) {
+        System.out.println(LOG_PREFIX + message);
+    }
+}
