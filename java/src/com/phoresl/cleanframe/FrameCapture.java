@@ -17,7 +17,8 @@ import java.nio.file.Path;
  * public.
  *
  * <p>Frame duplication is on unless the JVM property {@code clean_frame_in_pz.duplicate_frames} is
- * set to {@code false}.
+ * set to {@code false}. Sound is recorded only with frame duplication, because without it the video
+ * runs faster than real time.
  */
 public final class FrameCapture {
     private static final String LOG_PREFIX = "[CleanFrameInPZ] ";
@@ -35,6 +36,10 @@ public final class FrameCapture {
     private static long previousFrameNanoseconds;
     private static long videoTimeNanoseconds;
     private static long queuedFrameCount;
+
+    // Written by the main thread on every frame and read by the sound thread, so that the video
+    // and the sound skip the same pauses.
+    private static volatile boolean gamePaused;
 
     private FrameCapture() {}
 
@@ -81,11 +86,17 @@ public final class FrameCapture {
         }
     }
 
+    /** Whether the game was paused at the last frame the main thread drew. */
+    static boolean isGamePaused() {
+        return gamePaused;
+    }
+
     private static void captureFrame() {
+        gamePaused = GameTime.isGamePaused();
         if (disabledUntilSessionEnd) {
             return;
         }
-        if (GameTime.isGamePaused()) {
+        if (gamePaused) {
             // Time spent on pause must not count as video time.
             previousFrameNanoseconds = 0;
             return;
@@ -176,7 +187,9 @@ public final class FrameCapture {
                 Path.of(ZomboidFileSystem.instance.getCacheDirSub(VIDEOS_DIRECTORY_NAME));
         try {
             Files.createDirectories(videosDirectory);
-            recording = Recording.start(videosDirectory, width, height, framesPerSecond);
+            recording =
+                    Recording.start(
+                            videosDirectory, width, height, framesPerSecond, duplicateFrames);
         } catch (IOException exception) {
             log(
                     "Can't start recording, recording is off until the game session ends: "
@@ -192,6 +205,8 @@ public final class FrameCapture {
                         + recording.path()
                         + " (duplicate frames: "
                         + duplicateFrames
+                        + ", sound: "
+                        + recording.hasSound()
                         + ").");
         return true;
     }

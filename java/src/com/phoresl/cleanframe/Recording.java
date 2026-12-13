@@ -7,6 +7,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.WritableByteChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -21,6 +22,10 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>The render thread fills buffers from a fixed pool and a writer thread pipes them to {@code
  * ffmpeg}, so the render thread waits only when the encoder falls behind by the whole pool.
+ *
+ * <p>With sound, the frames go to a temporary video file and the sound to a temporary raw file.
+ * When the recording ends, the writer joins them into the final file with the sound as a FLAC track
+ * and deletes both.
  */
 public final class Recording {
     private static final int BUFFER_COUNT = 4;
@@ -36,6 +41,9 @@ public final class Recording {
     private final int height;
     private final int framesPerSecond;
     private final Path path;
+    private final Path videoPath;
+    // Null when the recording has no sound.
+    private final AudioCapture audio;
     private final Process process;
     private final WritableByteChannel channel;
     private final BlockingQueue<ByteBuffer> freeBuffers;
@@ -43,11 +51,20 @@ public final class Recording {
     private final Thread writerThread;
     private volatile boolean finished;
 
-    private Recording(int width, int height, int framesPerSecond, Path path, Process process) {
+    private Recording(
+            int width,
+            int height,
+            int framesPerSecond,
+            Path path,
+            Path videoPath,
+            AudioCapture audio,
+            Process process) {
         this.width = width;
         this.height = height;
         this.framesPerSecond = framesPerSecond;
         this.path = path;
+        this.videoPath = videoPath;
+        this.audio = audio;
         this.process = process;
         this.channel = Channels.newChannel(process.getOutputStream());
         this.freeBuffers = new ArrayBlockingQueue<>(BUFFER_COUNT);
@@ -60,9 +77,14 @@ public final class Recording {
         this.writerThread.setDaemon(true);
     }
 
-    public static Recording start(Path directory, int width, int height, int framesPerSecond)
+    /**
+     * Starts a recording. When {@code withSound} is set but the sound cannot be captured, the
+     * reason is logged and the video is recorded without sound.
+     */
+    public static Recording start(
+            Path directory, int width, int height, int framesPerSecond, boolean withSound)
             throws IOException {
-        String fileName =
+        String baseName =
                 LocalDateTime.now().format(FILE_DATE_FORMAT)
                         + "_"
                         + width
@@ -70,8 +92,20 @@ public final class Recording {
                         + height
                         + "_"
                         + framesPerSecond
-                        + "fps.mkv";
-        Path path = directory.resolve(fileName);
+                        + "fps";
+        Path path = directory.resolve(baseName + ".mkv");
+
+        AudioCapture audio = null;
+        if (withSound) {
+            try {
+                audio = AudioCapture.prepare(directory.resolve(baseName + ".audio.raw"));
+            } catch (RuntimeException exception) {
+                FrameCapture.log(
+                        "Can't capture the sound, recording without it: " + exception + ".");
+            }
+        }
+        Path videoPath = audio == null ? path : directory.resolve(baseName + ".video.mkv");
+
         List<String> command =
                 List.of(
                         "ffmpeg",
@@ -100,13 +134,18 @@ public final class Recording {
                         "18",
                         "-pix_fmt",
                         "yuv420p",
-                        path.toString());
+                        videoPath.toString());
         Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+        // The sound starts only now, so that it does not run ahead of the video.
+        if (audio != null) {
+            audio.start();
+        }
 
-        Recording recording = new Recording(width, height, framesPerSecond, path, process);
+        Recording recording =
+                new Recording(width, height, framesPerSecond, path, videoPath, audio, process);
         recording.writerThread.start();
         Thread outputThread =
-                new Thread(recording::forwardFfmpegOutput, "CleanFrameInPZ ffmpeg output");
+                new Thread(() -> forwardFfmpegOutput(process), "CleanFrameInPZ ffmpeg output");
         outputThread.setDaemon(true);
         outputThread.start();
         return recording;
@@ -122,6 +161,10 @@ public final class Recording {
 
     public Path path() {
         return path;
+    }
+
+    public boolean hasSound() {
+        return audio != null;
     }
 
     public boolean isFinished() {
@@ -159,9 +202,15 @@ public final class Recording {
         queuedFrames.add(new QueuedFrame(buffer, copies));
     }
 
-    /** Lets the writer flush the queued frames and close {@code ffmpeg}. Does not wait for it. */
+    /**
+     * Stops the sound and lets the writer flush the queued frames and close {@code ffmpeg}. Does
+     * not wait for it.
+     */
     public void finish() {
         finished = true;
+        if (audio != null) {
+            audio.finish();
+        }
         queuedFrames.add(END_MARKER);
     }
 
@@ -182,19 +231,141 @@ public final class Recording {
             }
             channel.close();
             int exitCode = process.waitFor();
-            if (exitCode == 0) {
-                FrameCapture.log("Video saved: " + path + ".");
-            } else {
-                FrameCapture.log("ffmpeg exited with code " + exitCode + " for " + path + ".");
+            if (exitCode != 0) {
+                FrameCapture.log("ffmpeg exited with code " + exitCode + " for " + videoPath + ".");
+                discardSound();
+                return;
             }
         } catch (IOException | InterruptedException exception) {
             finished = true;
             process.destroy();
-            FrameCapture.log("Can't write frames to ffmpeg for " + path + ": " + exception + ".");
+            FrameCapture.log(
+                    "Can't write frames to ffmpeg for " + videoPath + ": " + exception + ".");
+            discardSound();
+            return;
+        }
+
+        if (audio == null) {
+            FrameCapture.log("Video saved: " + path + ".");
+            return;
+        }
+        try {
+            addSound();
+        } catch (InterruptedException exception) {
+            FrameCapture.log(
+                    "Adding the sound was interrupted, the parts stay in "
+                            + videoPath
+                            + " and "
+                            + audio.path()
+                            + ".");
+            Thread.currentThread().interrupt();
         }
     }
 
-    private void forwardFfmpegOutput() {
+    /** Joins the temporary video and sound files into the final file and deletes them. */
+    private void addSound() throws InterruptedException {
+        audio.awaitFinished();
+        if (audio.failed()) {
+            try {
+                Files.move(videoPath, path);
+            } catch (IOException exception) {
+                FrameCapture.log(
+                        "Can't rename " + videoPath + " to " + path + ": " + exception + ".");
+                return;
+            }
+            deleteTemporaryFile(audio.path());
+            FrameCapture.log("Video saved without sound: " + path + ".");
+            return;
+        }
+
+        List<String> command =
+                List.of(
+                        "ffmpeg",
+                        "-hide_banner",
+                        "-loglevel",
+                        "warning",
+                        "-nostdin",
+                        "-i",
+                        videoPath.toString(),
+                        "-f",
+                        "s16le",
+                        "-ar",
+                        String.valueOf(audio.sampleRate()),
+                        "-ch_layout",
+                        "stereo",
+                        "-i",
+                        audio.path().toString(),
+                        "-map",
+                        "0:v",
+                        "-map",
+                        "1:a",
+                        "-c:v",
+                        "copy",
+                        // The video and the sound stop at slightly different moments, so the
+                        // sound is padded with silence and cut at the end of the video.
+                        "-af",
+                        "apad",
+                        "-shortest",
+                        "-c:a",
+                        "flac",
+                        path.toString());
+        int exitCode;
+        try {
+            Process joinProcess = new ProcessBuilder(command).redirectErrorStream(true).start();
+            forwardFfmpegOutput(joinProcess);
+            exitCode = joinProcess.waitFor();
+        } catch (IOException exception) {
+            FrameCapture.log(
+                    "Can't start ffmpeg to add the sound, the parts stay in "
+                            + videoPath
+                            + " and "
+                            + audio.path()
+                            + ": "
+                            + exception
+                            + ".");
+            return;
+        }
+        if (exitCode != 0) {
+            deleteTemporaryFile(path);
+            FrameCapture.log(
+                    "ffmpeg exited with code "
+                            + exitCode
+                            + " while adding the sound, the parts stay in "
+                            + videoPath
+                            + " and "
+                            + audio.path()
+                            + ".");
+            return;
+        }
+        deleteTemporaryFile(videoPath);
+        deleteTemporaryFile(audio.path());
+        FrameCapture.log("Video saved: " + path + ".");
+    }
+
+    /** Stops the sound of a recording whose video failed and deletes the sound file. */
+    private void discardSound() {
+        if (audio == null) {
+            return;
+        }
+        audio.finish();
+        try {
+            audio.awaitFinished();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        deleteTemporaryFile(audio.path());
+    }
+
+    private static void deleteTemporaryFile(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException exception) {
+            FrameCapture.log("Can't delete " + file + ": " + exception + ".");
+        }
+    }
+
+    private static void forwardFfmpegOutput(Process process) {
         try (BufferedReader reader =
                 new BufferedReader(
                         new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {

@@ -20,7 +20,9 @@ Set a frame rate limit in the display options of the game, because the mod does 
 
 While a game is running and not paused, the mod records it into `~/Zomboid/Videos`. Each file is named after the time the recording started, the resolution and the frame rate, for example `20261213113005123_1280x720_24fps.mkv`. A change of the resolution or the frame rate starts a new file, and the file is closed when you quit to the main menu or to the desktop.
 
-When the game renders fewer frames per second than its frame rate limit, the mod repeats frames, so the video plays at the real speed. To keep only the frames the game rendered, which makes the video shorter and faster, add `-Dclean_frame_in_pz.duplicate_frames=false` to the launch options where ZombieBuddy was added.
+The video has the game sound as a separate FLAC track. The sound is the whole mix the player hears, so it includes music and the sounds of the interface. The picture and the sound are recorded into two separate files and joined into the video when the recording ends. If the game crashes or is killed before that, the two parts stay in the same folder as `.video.mkv` and `.audio.raw` files.
+
+When the game renders fewer frames per second than its frame rate limit, the mod repeats frames, so the video plays at the real speed. To keep only the frames the game rendered, which makes the video shorter, faster and silent, add `-Dclean_frame_in_pz.duplicate_frames=false` to the launch options where ZombieBuddy was added.
 
 ## Development
 
