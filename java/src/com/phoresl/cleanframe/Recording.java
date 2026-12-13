@@ -27,7 +27,7 @@ public final class Recording {
     private static final int BYTES_PER_PIXEL = 4;
     private static final long FREE_BUFFER_POLL_MILLISECONDS = 100;
     private static final DateTimeFormatter FILE_DATE_FORMAT =
-            DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+            DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
     private static final QueuedFrame END_MARKER = new QueuedFrame(null, 0);
 
     private record QueuedFrame(ByteBuffer buffer, int copies) {}
