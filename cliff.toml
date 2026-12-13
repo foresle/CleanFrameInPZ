@@ -1,0 +1,31 @@
+# Release notes for the Forgejo release, grouped by the words of each commit subject.
+
+[changelog]
+# The HTML comment in a group name sets the section order, and striptags removes it from the output.
+body = """
+{%- for group, commits in commits | group_by(attribute="group") %}
+## {{ group | striptags | trim }}
+
+{% for commit in commits -%}
+* {{ commit.id | truncate(length=7, end="") }} {{ commit.message | split(pat="\n") | first | trim }}
+{% endfor -%}
+{% endfor -%}
+"""
+trim = true
+
+[git]
+conventional_commits = false
+filter_unconventional = false
+tag_pattern = "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+sort_commits = "newest"
+# The first matching rule wins, so the narrow rules come before the wide ones.
+# Changes to CI, the build, releases, dependencies and the project documents are internal whatever verb starts them, even a fix.
+commit_parsers = [
+    { message = "^Merge ", skip = true },
+    { message = "\\bCI\\b", group = "<!-- 3 -->Internal" },
+    { message = "(?i)\\b(pipeline|build script|lint|ruff|formatting|stubs?|release tags?|release notes|dependency|dependencies|readme|claude|workflow)\\b", group = "<!-- 3 -->Internal" },
+    { message = "^Fix", group = "<!-- 2 -->Fixed" },
+    { message = "^(Test|Bump|Refactor|Reorganize|Format|Run|Upgrade|Init|Ignore)\\b", group = "<!-- 3 -->Internal" },
+    { message = "^(Add|Record)\\b", group = "<!-- 0 -->Added" },
+    { message = ".*", group = "<!-- 1 -->Changed" },
+]
