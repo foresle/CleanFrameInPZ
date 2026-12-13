@@ -1,0 +1,118 @@
+# CleanFrameInPZ
+
+A Project Zomboid mod that records gameplay to a video file without the interface.
+
+The interface covers a large part of the screen, which gets in the way when the footage is later cut and edited into videos or kept as a long recording. Hiding the interface while playing does not help much: it is easy to forget to bring it back, miss something important and get the character killed. With the mod you play with the interface as usual, and every frame goes to the video before the interface is drawn over it.
+
+## Installation
+
+The mod has been tested only with the GOG release of Project Zomboid 42.22 on NixOS. The steps below are general for Linux, because the details differ between distributions. Windows support is not planned: the author does not use Windows and does not recommend it to anyone. If you get the mod working on Windows, let the author know, and the support can be added.
+
+Project Zomboid can load the mod's Java code only through [ZombieBuddy](https://github.com/zed-0xff/ZombieBuddy), a Java agent that the game is launched with. Install ZombieBuddy 2.3.4 by its [installation guide](https://github.com/zed-0xff/ZombieBuddy/blob/master/doc/Installation.md).
+
+Install `ffmpeg` with `libx264` support from the packages of your distribution, so that the `ffmpeg` command works in a terminal. The mod runs it to encode the videos.
+
+Download the archive from the [latest release](https://code.phoresl.com/foresle/CleanFrameInPZ/releases/latest) and unpack it into `~/Zomboid/mods`, so that the mod lands in `~/Zomboid/mods/CleanFrameInPZ`. Enable the mod in the mod list of the game and restart the game. On the next start ZombieBuddy asks whether to allow the Java code of the mod. Allow it.
+
+## Usage
+
+Set a frame rate limit in the display options of the game, because the mod does not record with an uncapped frame rate.
+
+While a game is running and not paused, the mod records it into `~/Zomboid/Videos`. Each file is named after the time the recording started, the resolution and the frame rate, for example `20261213113005_1280x720_24fps.mkv`. A change of the resolution or the frame rate starts a new file, and the file is closed when you quit to the main menu.
+
+When the game renders fewer frames per second than its frame rate limit, the mod repeats frames, so the video plays at the real speed. To keep only the frames the game rendered, which makes the video shorter and faster, add `-Dclean_frame_in_pz.duplicate_frames=false` to the launch options where ZombieBuddy was added.
+
+## Development
+
+Development needs `uv` and JDK 25. The scripts run with the Python that `uv` provides and need no other dependencies. The tool versions in the commands below match the ones used in CI.
+
+The Java code is compiled against stubs of the game classes in `java/stubs`, because the game's jar cannot be shipped in the repository. When a game update changes a class member that the mod uses, update its stub together with the mod.
+
+Build the mod, passing the version to write into `mod.info`. The jar goes to `42/media/java/client`, and the mod folder with its archive goes to `build/`:
+
+```fish
+uv run .forgejo/scripts/build.py 1.0.0
+```
+
+Because the jar is built inside the repository, the repository folder can be mounted into `~/Zomboid/mods` to test the mod in the game.
+
+Build the Steam Workshop layout into `build/Contents` for a manual upload:
+
+```fish
+uv run .forgejo/scripts/build.py 1.0.0 --workshop
+```
+
+Check the scripts with `ruff`:
+
+```fish
+uvx ruff@0.17.6 check .
+```
+
+Check the formatting of the scripts:
+
+```fish
+uvx ruff@0.17.6 format --check .
+```
+
+Apply the formatting of the scripts:
+
+```fish
+uvx ruff@0.17.6 format .
+```
+
+Download `google-java-format`:
+
+```fish
+curl -L --create-dirs -o build/dependencies/google-java-format-2.0.0.jar https://github.com/google/google-java-format/releases/download/v2.0.0/google-java-format-2.0.0-all-deps.jar
+```
+
+Check the Java formatting:
+
+```fish
+java -jar build/dependencies/google-java-format-2.0.0.jar --aosp --dry-run --set-exit-if-changed (find java -name "*.java")
+```
+
+Apply the Java formatting:
+
+```fish
+java -jar build/dependencies/google-java-format-2.0.0.jar --aosp --replace (find java -name "*.java")
+```
+
+If the check still reports a file after formatting, run the formatter again. Long strings that it splits get their final indentation only on the second run.
+
+## Workflow
+
+`main` is the only long-lived branch and is always ready for a release. Every change, a typo fix included, reaches `main` through its own branch and a pull request.
+
+A branch starts from `main` and is named by [Conventional Branch 1.1.0](https://conventionalbranch.org/) with one of the types `feature/`, `fix/` and `chore/`. When the work has a Forgejo issue, the description starts with the issue number, for example `feature/issue-3-recording-hotkey`, and the branch goes into the Reference field of the issue.
+
+Unfinished work stays in its branch as a commit, never in `git stash`, because the stash is shared between worktrees.
+
+A commit message is a subject in the imperative mood, starting with a capital letter, without a period at the end and at most 50 characters long, for example `Record the game world to a video`.
+
+Before opening a pull request, rebase the branch onto `main`:
+
+```fish
+git fetch
+git rebase origin/main
+```
+
+A pull request that finishes an issue has `Closes #<number>.` in its description. Commits do not carry it, because Forgejo closes the issue as soon as such a commit is pushed to any branch. The pull request is merged by fast-forward once CI passes, and its branch is deleted after the merge.
+
+Versions follow Semantic Versioning. MAJOR grows when an update breaks the way players set up or use the mod, such as a renamed `clean_frame_in_pz.duplicate_frames` option or a moved videos folder. MINOR grows when a release has at least one `feature/` change, PATCH otherwise.
+
+The version is the release tag. The `modversion` field in `42/mod.info` stays `0.0.0`, and the build writes the tag into the copy that players receive. A release is an annotated tag pushed on `main`. The first line of the tag message is the release title without the version, and the text after an empty line is its introduction. A tag made without `--annotate` has no message of its own, so the release job fails and the release has to be created by hand.
+
+Release 1.0.0. Each `--message` becomes its own paragraph, the first one the title and the second the introduction:
+
+```fish
+git fetch
+git tag --annotate 1.0.0 origin/main --message "Clean frame recording" --message "This release records the game world without the UI to a video."
+git push origin 1.0.0
+```
+
+The release is then named `1.0.0 Clean frame recording`, and its description starts with the introduction.
+
+CI then runs the checks, builds the mod and publishes the Forgejo release with the mod archive attached. The release notes come from `git-cliff`, which groups commits by the first word of their subject, as set in `cliff.toml`.
+
+The release job needs a `FORGEJO_TOKEN` secret in the repository with the right to create releases.
