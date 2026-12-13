@@ -24,6 +24,12 @@ The video has the game sound as a separate FLAC track. The sound is the whole mi
 
 When the game renders fewer frames per second than its frame rate limit, the mod repeats frames, so the video plays at the real speed. To keep only the frames the game rendered, which makes the video shorter, faster and silent, add `-Dclean_frame_in_pz.duplicate_frames=false` to the launch options where ZombieBuddy was added.
 
+The mod writes its messages, for example why a video has no sound, to the game log `~/Zomboid/console.txt`. Show only the messages of the mod:
+
+```fish
+grep CleanFrameInPZ ~/Zomboid/console.txt
+```
+
 How the mod takes the frames and the sound from the game is described in [CAPTURE.md](CAPTURE.md).
 
 ## Development
