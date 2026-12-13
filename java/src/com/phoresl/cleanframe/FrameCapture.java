@@ -1,4 +1,4 @@
-package foresle.clean_frame_in_pz;
+package com.phoresl.cleanframe;
 
 import zombie.GameTime;
 import zombie.ZomboidFileSystem;

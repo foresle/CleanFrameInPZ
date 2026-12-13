@@ -34,7 +34,7 @@ CLASSES_FOLDER: Path = BUILD_FOLDER / "classes"
 STUBS_SOURCE_FOLDER: Path = REPOSITORY_ROOT / "java" / "stubs"
 MOD_SOURCE_FOLDER: Path = REPOSITORY_ROOT / "java" / "src"
 MOD_ID: str = "CleanFrameInPZ"
-MOD_PACKAGE_FOLDER: str = "foresle/clean_frame_in_pz"
+MOD_PACKAGE_FOLDER: str = "com/phoresl/cleanframe"
 # Must match javaJarFile in mod.info.
 JAR_PATH: Path = REPOSITORY_ROOT / "42" / "media" / "java" / "client" / f"{MOD_ID}.jar"
 # Must match the Java version of the runtime bundled with the game.

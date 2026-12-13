@@ -1,4 +1,4 @@
-package foresle.clean_frame_in_pz;
+package com.phoresl.cleanframe;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;

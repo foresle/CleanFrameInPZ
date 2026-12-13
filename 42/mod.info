@@ -6,4 +6,4 @@ category=features
 modversion=0.0.0
 versionMin=42.22
 javaJarFile=media/java/client/CleanFrameInPZ.jar
-javaPkgName=foresle.clean_frame_in_pz
+javaPkgName=com.phoresl.cleanframe
