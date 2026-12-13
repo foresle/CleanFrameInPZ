@@ -24,6 +24,8 @@ The video has the game sound as a separate FLAC track. The sound is the whole mi
 
 When the game renders fewer frames per second than its frame rate limit, the mod repeats frames, so the video plays at the real speed. To keep only the frames the game rendered, which makes the video shorter, faster and silent, add `-Dclean_frame_in_pz.duplicate_frames=false` to the launch options where ZombieBuddy was added.
 
+How the mod takes the frames and the sound from the game is described in [CAPTURE.md](CAPTURE.md).
+
 ## Development
 
 Development needs `uv` and JDK 25. The scripts run with the Python that `uv` provides and need no other dependencies. The tool versions in the commands below match the ones used in CI.
