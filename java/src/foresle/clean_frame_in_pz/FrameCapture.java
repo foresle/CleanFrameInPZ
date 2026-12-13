@@ -1,21 +1,23 @@
 package foresle.clean_frame_in_pz;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 import zombie.GameTime;
 import zombie.ZomboidFileSystem;
 import zombie.core.Core;
 import zombie.core.PerformanceSettings;
 import zombie.core.SpriteRenderer;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /**
  * Decides on the main game thread which frames go to the video and queues their capture.
- * <p>
- * Called from patches that ByteBuddy inlines into {@code IngameState}, so every entry point is public.
- * <p>
- * Frame duplication is on unless the JVM property {@code clean_frame_in_pz.duplicate_frames} is set to {@code false}.
+ *
+ * <p>Called from patches that ByteBuddy inlines into {@code IngameState}, so every entry point is
+ * public.
+ *
+ * <p>Frame duplication is on unless the JVM property {@code clean_frame_in_pz.duplicate_frames} is
+ * set to {@code false}.
  */
 public final class FrameCapture {
     private static final String LOG_PREFIX = "[CleanFrameInPZ] ";
@@ -31,14 +33,16 @@ public final class FrameCapture {
     private static long videoTimeNanoseconds;
     private static long queuedFrameCount;
 
-    private FrameCapture() {
-    }
+    private FrameCapture() {}
 
     public static void onRenderFrameUI() {
         try {
             captureFrame();
         } catch (RuntimeException exception) {
-            log("Frame capture failed, recording is off until the game session ends: " + exception + ".");
+            log(
+                    "Frame capture failed, recording is off until the game session ends: "
+                            + exception
+                            + ".");
             exception.printStackTrace(System.out);
             stopRecording();
             disabledUntilSessionEnd = true;
@@ -62,7 +66,9 @@ public final class FrameCapture {
         }
         if (PerformanceSettings.instance.isFramerateUncapped()) {
             if (!uncappedWarningLogged) {
-                log("Uncapped frame rate is not supported, nothing is recorded until the frame rate is capped.");
+                log(
+                        "Uncapped frame rate is not supported, nothing is recorded until the frame"
+                                + " rate is capped.");
                 uncappedWarningLogged = true;
             }
             stopRecording();
@@ -96,14 +102,18 @@ public final class FrameCapture {
 
     /**
      * Returns how many times the current frame goes into the video.
-     * <p>
-     * Without duplication every frame is written once. With duplication the video timeline follows real time
-     * without pauses: when the game gives fewer frames than its frame rate, a frame is repeated to fill the gap.
+     *
+     * <p>Without duplication every frame is written once. With duplication the video timeline
+     * follows real time without pauses: when the game gives fewer frames than its frame rate, a
+     * frame is repeated to fill the gap.
      */
     private static int countCopies(int framesPerSecond) {
         long nowNanoseconds = System.nanoTime();
         long framePeriodNanoseconds = NANOSECONDS_PER_SECOND / framesPerSecond;
-        long elapsedNanoseconds = previousFrameNanoseconds == 0 ? framePeriodNanoseconds : nowNanoseconds - previousFrameNanoseconds;
+        long elapsedNanoseconds =
+                previousFrameNanoseconds == 0
+                        ? framePeriodNanoseconds
+                        : nowNanoseconds - previousFrameNanoseconds;
         previousFrameNanoseconds = nowNanoseconds;
 
         if (!duplicateFrames) {
@@ -111,7 +121,9 @@ public final class FrameCapture {
             return 1;
         }
         videoTimeNanoseconds += elapsedNanoseconds;
-        long targetFrameCount = Math.round((double) videoTimeNanoseconds * framesPerSecond / NANOSECONDS_PER_SECOND);
+        long targetFrameCount =
+                Math.round(
+                        (double) videoTimeNanoseconds * framesPerSecond / NANOSECONDS_PER_SECOND);
         int copies = (int) Math.max(0, targetFrameCount - queuedFrameCount);
         queuedFrameCount += copies;
         return copies;
@@ -123,24 +135,38 @@ public final class FrameCapture {
             case "true" -> duplicateFrames = true;
             case "false" -> duplicateFrames = false;
             default -> {
-                log("Property " + DUPLICATE_FRAMES_PROPERTY + " is '" + duplicateFramesValue
-                        + "', expected true or false. Recording is off until the game session ends.");
+                log(
+                        "Property "
+                                + DUPLICATE_FRAMES_PROPERTY
+                                + " is '"
+                                + duplicateFramesValue
+                                + "', expected true or false. Recording is off until the game"
+                                + " session ends.");
                 return false;
             }
         }
 
-        Path videosDirectory = Path.of(ZomboidFileSystem.instance.getCacheDirSub(VIDEOS_DIRECTORY_NAME));
+        Path videosDirectory =
+                Path.of(ZomboidFileSystem.instance.getCacheDirSub(VIDEOS_DIRECTORY_NAME));
         try {
             Files.createDirectories(videosDirectory);
             recording = Recording.start(videosDirectory, width, height, framesPerSecond);
         } catch (IOException exception) {
-            log("Can't start recording, recording is off until the game session ends: " + exception + ".");
+            log(
+                    "Can't start recording, recording is off until the game session ends: "
+                            + exception
+                            + ".");
             return false;
         }
         previousFrameNanoseconds = 0;
         videoTimeNanoseconds = 0;
         queuedFrameCount = 0;
-        log("Recording started: " + recording.path() + " (duplicate frames: " + duplicateFrames + ").");
+        log(
+                "Recording started: "
+                        + recording.path()
+                        + " (duplicate frames: "
+                        + duplicateFrames
+                        + ").");
         return true;
     }
 

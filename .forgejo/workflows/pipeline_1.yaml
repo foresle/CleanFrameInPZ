@@ -29,6 +29,12 @@ jobs:
         run: uvx ruff@0.17.6 check .
       - name: Check the formatting
         run: uvx ruff@0.17.6 format --check .
+      # The version and checksum are pinned for the same reason as the ruff version.
+      - name: Check the Java formatting
+        run: |
+          wget -q -O google-java-format.jar https://github.com/google/google-java-format/releases/download/v2.0.0/google-java-format-2.0.0-all-deps.jar
+          echo "c78feb48c549fa7114b7ea11db3b456808f7b371ffe84e6643a44dd2f9588639  google-java-format.jar" | sha256sum -c -
+          java -jar google-java-format.jar --aosp --dry-run --set-exit-if-changed $(find java -name "*.java")
       # The build compiles the Java code with every compiler warning treated as an error.
       - name: Build the mod
         run: python3 .forgejo/scripts/build.py 0.0.0
