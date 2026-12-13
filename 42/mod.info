@@ -1,0 +1,9 @@
+name=Clean Frame
+id=CleanFrameInPZ
+description=Prototype. Records the game world without UI to a video through ffmpeg.
+author=Orest Smertnyi (foresle)
+category=features
+modversion=0.0.0
+versionMin=42.22
+javaJarFile=media/java/client/CleanFrameInPZ.jar
+javaPkgName=foresle.clean_frame_in_pz
