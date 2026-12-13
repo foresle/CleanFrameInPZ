@@ -45,6 +45,12 @@ public final class FrameCapture {
         }
     }
 
+    public static void onIngameStateExit() {
+        stopRecording();
+        disabledUntilSessionEnd = false;
+        uncappedWarningLogged = false;
+    }
+
     private static void captureFrame() {
         if (disabledUntilSessionEnd) {
             return;
