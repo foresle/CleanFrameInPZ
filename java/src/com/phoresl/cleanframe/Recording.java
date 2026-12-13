@@ -40,6 +40,7 @@ public final class Recording {
     private final WritableByteChannel channel;
     private final BlockingQueue<ByteBuffer> freeBuffers;
     private final BlockingQueue<QueuedFrame> queuedFrames;
+    private final Thread writerThread;
     private volatile boolean finished;
 
     private Recording(int width, int height, int framesPerSecond, Path path, Process process) {
@@ -54,6 +55,9 @@ public final class Recording {
         for (int i = 0; i < BUFFER_COUNT; i++) {
             freeBuffers.add(ByteBuffer.allocateDirect(width * height * BYTES_PER_PIXEL));
         }
+        this.writerThread = new Thread(this::writeFrames, "CleanFrameInPZ writer");
+        // A daemon thread does not keep the game from quitting.
+        this.writerThread.setDaemon(true);
     }
 
     public static Recording start(Path directory, int width, int height, int framesPerSecond)
@@ -100,10 +104,7 @@ public final class Recording {
         Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
 
         Recording recording = new Recording(width, height, framesPerSecond, path, process);
-        Thread writerThread = new Thread(recording::writeFrames, "CleanFrameInPZ writer");
-        // A daemon thread does not keep the game from quitting.
-        writerThread.setDaemon(true);
-        writerThread.start();
+        recording.writerThread.start();
         Thread outputThread =
                 new Thread(recording::forwardFfmpegOutput, "CleanFrameInPZ ffmpeg output");
         outputThread.setDaemon(true);
@@ -143,6 +144,15 @@ public final class Recording {
             }
         }
         return null;
+    }
+
+    /**
+     * Waits until the writer has saved the file after {@link #finish}. Returns {@code false} when
+     * it is still working after {@code milliseconds}.
+     */
+    public boolean awaitWritten(long milliseconds) throws InterruptedException {
+        writerThread.join(milliseconds);
+        return !writerThread.isAlive();
     }
 
     public void queueFrame(ByteBuffer buffer, int copies) {

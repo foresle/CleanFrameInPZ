@@ -18,7 +18,7 @@ Download the archive from the [latest release](https://code.phoresl.com/foresle/
 
 Set a frame rate limit in the display options of the game, because the mod does not record with an uncapped frame rate.
 
-While a game is running and not paused, the mod records it into `~/Zomboid/Videos`. Each file is named after the time the recording started, the resolution and the frame rate, for example `20261213113005123_1280x720_24fps.mkv`. A change of the resolution or the frame rate starts a new file, and the file is closed when you quit to the main menu.
+While a game is running and not paused, the mod records it into `~/Zomboid/Videos`. Each file is named after the time the recording started, the resolution and the frame rate, for example `20261213113005123_1280x720_24fps.mkv`. A change of the resolution or the frame rate starts a new file, and the file is closed when you quit to the main menu or to the desktop.
 
 When the game renders fewer frames per second than its frame rate limit, the mod repeats frames, so the video plays at the real speed. To keep only the frames the game rendered, which makes the video shorter and faster, add `-Dclean_frame_in_pz.duplicate_frames=false` to the launch options where ZombieBuddy was added.
 

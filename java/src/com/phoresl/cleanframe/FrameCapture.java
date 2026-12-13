@@ -25,6 +25,9 @@ public final class FrameCapture {
     private static final String VIDEOS_DIRECTORY_NAME = "Videos";
     private static final long NANOSECONDS_PER_SECOND = 1_000_000_000L;
 
+    // A stuck ffmpeg must not keep the game from closing.
+    private static final long GAME_EXIT_WAIT_MILLISECONDS = 60_000;
+
     private static Recording recording;
     private static boolean disabledUntilSessionEnd;
     private static boolean uncappedWarningLogged;
@@ -53,6 +56,29 @@ public final class FrameCapture {
         stopRecording();
         disabledUntilSessionEnd = false;
         uncappedWarningLogged = false;
+    }
+
+    /**
+     * Stops the recording and waits for its file to be complete, because the threads that write it
+     * end together with the game.
+     */
+    public static void onGameExit() {
+        if (recording == null) {
+            return;
+        }
+        Recording closingRecording = recording;
+        stopRecording();
+        try {
+            if (!closingRecording.awaitWritten(GAME_EXIT_WAIT_MILLISECONDS)) {
+                log(
+                        "The video was not finished before the game closed, its parts may stay"
+                                + " next to "
+                                + closingRecording.path()
+                                + ".");
+            }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static void captureFrame() {
