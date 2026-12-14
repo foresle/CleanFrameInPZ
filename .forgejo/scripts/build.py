@@ -42,7 +42,7 @@ JAVA_RELEASE: str = "25"
 # Must match the agent class in java/src.
 AGENT_CLASS: str = "com.phoresl.cleanframe.Agent"
 
-SHIPPED_EXTENSIONS: set[str] = {".info", ".jar"}
+SHIPPED_EXTENSIONS: set[str] = {".info", ".jar", ".png"}
 # .keep holds empty folders.
 SKIPPED_EXTENSIONS: set[str] = {".keep"}
 MOD_VERSION_PATTERN: re.Pattern[str] = re.compile(
