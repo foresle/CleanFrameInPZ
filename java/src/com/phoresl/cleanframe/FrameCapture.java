@@ -97,9 +97,10 @@ public final class FrameCapture {
         if (disabledUntilSessionEnd) {
             return;
         }
-        if (gamePaused) {
-            // Time spent on pause must not count as video time.
-            previousFrameNanoseconds = 0;
+        // The sound learns about the pause together with this frame, so the first frame on pause
+        // still goes to the video to fill the time since the previous frame. Later frames on pause
+        // are skipped.
+        if (gamePaused && previousFrameNanoseconds == 0) {
             return;
         }
         if (PerformanceSettings.instance.isFramerateUncapped()) {
@@ -133,6 +134,10 @@ public final class FrameCapture {
         }
 
         int copies = countCopies(framesPerSecond);
+        if (gamePaused) {
+            // Time spent on pause must not count as video time.
+            previousFrameNanoseconds = 0;
+        }
         if (copies > 0) {
             SpriteRenderer.instance.drawGeneric(new CaptureDrawer(recording, copies));
         }
@@ -225,6 +230,8 @@ public final class FrameCapture {
         recording.finish();
         log("Recording stopped after " + queuedFrameCount + " frames: " + recording.path() + ".");
         recording = null;
+        // A game session that starts on pause must not start a recording.
+        previousFrameNanoseconds = 0;
     }
 
     static void log(String message) {
