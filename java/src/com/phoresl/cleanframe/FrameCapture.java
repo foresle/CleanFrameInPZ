@@ -13,8 +13,7 @@ import java.nio.file.Path;
 /**
  * Decides on the main game thread which frames go to the video and queues their capture.
  *
- * <p>Called from patches that ByteBuddy inlines into {@code IngameState}, so every entry point is
- * public.
+ * <p>Called from the game methods that {@link Agent} hooks, so every entry point is public.
  *
  * <p>Frame duplication is on unless the JVM property {@code clean_frame_in_pz.duplicate_frames} is
  * set to {@code false}. Sound is recorded only with frame duplication, because without it the video

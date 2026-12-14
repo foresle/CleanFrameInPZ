@@ -5,7 +5,7 @@ package zombie;
  *
  * <p>The real class lives in {@code projectzomboid.jar}, which is closed and not available in CI.
  * The signatures must match the game, so when the game changes one of them, the stub changes
- * together with the mod. Stubs never go into the mod jar, where they would replace the real class.
+ * together with the mod. Stubs exist only for compilation and never go into the mod jar.
  */
 public final class ZomboidFileSystem {
     public static final ZomboidFileSystem instance = new ZomboidFileSystem();

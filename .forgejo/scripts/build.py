@@ -2,10 +2,10 @@
 Compile the Java code and assemble the mod as players receive it.
 
 The Java code is compiled against stubs of the game classes from java/stubs, because
-the game jar is closed and not available in CI. The compiled jar goes into the version
-folder, so the working tree itself can serve as the mod folder in the game. A stub in
-the jar would replace the real game class, so the jar may hold only the mod package
-and the build stops on anything else.
+the game jar is closed and not available in CI. The compiled jar is the Java agent the
+game is launched with. It is written inside the working tree, so the working tree
+itself can serve as the mod folder in the game. Stubs exist only for compilation, so
+the jar may hold only the mod package and the build stops on anything else.
 
 By default the mod goes to build/CleanFrameInPZ together with a zip archive whose root
 is the mod folder, ready to unpack into the game's mods folder. With --workshop it goes
@@ -35,10 +35,12 @@ STUBS_SOURCE_FOLDER: Path = REPOSITORY_ROOT / "java" / "stubs"
 MOD_SOURCE_FOLDER: Path = REPOSITORY_ROOT / "java" / "src"
 MOD_ID: str = "CleanFrameInPZ"
 MOD_PACKAGE_FOLDER: str = "com/phoresl/cleanframe"
-# Must match javaJarFile in mod.info.
+# Players point -javaagent: at this path inside the mod folder.
 JAR_PATH: Path = REPOSITORY_ROOT / "42" / "media" / "java" / "client" / f"{MOD_ID}.jar"
 # Must match the Java version of the runtime bundled with the game.
 JAVA_RELEASE: str = "25"
+# Must match the agent class in java/src.
+AGENT_CLASS: str = "com.phoresl.cleanframe.Agent"
 
 SHIPPED_EXTENSIONS: set[str] = {".info", ".jar"}
 # .keep holds empty folders.
@@ -61,14 +63,8 @@ class Dependency:
     sha256: str
 
 
-# ZombieBuddy is pinned to the release the mod is tested with, as its patch API changes.
 # LWJGL must match the version bundled in the game jar.
 DEPENDENCIES: list[Dependency] = [
-    Dependency(
-        file_name="ZombieBuddy-2.3.4.jar",
-        url="https://github.com/zed-0xff/ZombieBuddy/releases/download/v2.3.4/ZombieBuddy.jar",
-        sha256="eb79b9876332010733a8e0d7ce4fe0377846059a9e28859029e2a0fb449f6cf2",
-    ),
     Dependency(
         file_name="lwjgl-3.4.1.jar",
         url="https://repo1.maven.org/maven2/org/lwjgl/lwjgl/3.4.1/lwjgl-3.4.1.jar",
@@ -152,9 +148,10 @@ def compile_sources(
 
 def write_jar(classes_folder: Path) -> None:
     """
-    Pack the compiled mod classes into the jar that mod.info points to.
+    Pack the compiled mod classes into the jar with a Java agent manifest.
 
-    The jar may hold only the mod package, so a stray class stops the build.
+    The jar may hold only the mod package, so a stray class stops the build, and
+    it must hold the agent class that the manifest names.
     """
     class_files: list[Path] = sorted(
         path for path in classes_folder.rglob("*") if path.is_file()
@@ -167,8 +164,18 @@ def write_jar(classes_folder: Path) -> None:
                 "so it must not go into the mod jar."
             )
             raise ValueError(message)
+    agent_class_file: Path = classes_folder / f"{AGENT_CLASS.replace('.', '/')}.class"
+    if not agent_class_file.is_file():
+        message = (
+            f"{AGENT_CLASS} is not compiled, so the jar would not start as an agent."
+        )
+        raise ValueError(message)
     JAR_PATH.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(JAR_PATH, "w", compression=zipfile.ZIP_DEFLATED) as jar:
+        jar.writestr(
+            "META-INF/MANIFEST.MF",
+            f"Manifest-Version: 1.0\nPremain-Class: {AGENT_CLASS}\n",
+        )
         for class_file in class_files:
             jar.write(class_file, class_file.relative_to(classes_folder).as_posix())
 

@@ -6,13 +6,13 @@ The interface covers a large part of the screen, which gets in the way when the 
 
 ## Installation
 
-The mod has been tested only with the GOG release of Project Zomboid 42.22 on NixOS. The steps below are general for Linux, because the details differ between distributions. Windows support is not planned: the author does not use Windows and does not recommend it to anyone. If you get the mod working on Windows, let the author know, and the support can be added.
-
-Project Zomboid can load the mod's Java code only through [ZombieBuddy](https://github.com/zed-0xff/ZombieBuddy), a Java agent that the game is launched with. Install ZombieBuddy 2.3.4 by its [installation guide](https://github.com/zed-0xff/ZombieBuddy/blob/master/doc/Installation.md).
+The mod has been tested only with the GOG release of Project Zomboid 42.22 on NixOS. The steps below are general for Linux, because the details differ between distributions, and the launch option step is given for the GOG release. Windows support is not planned: the author does not use Windows and does not recommend it to anyone. If you get the mod working on Windows, let the author know, and the support can be added.
 
 Install `ffmpeg` with `libx264` support from the packages of your distribution, so that the `ffmpeg` command works in a terminal. The mod runs it to encode the videos.
 
-Download the archive from the [latest release](https://code.phoresl.com/foresle/CleanFrameInPZ/releases/latest) and unpack it into `~/Zomboid/mods`, so that the mod lands in `~/Zomboid/mods/CleanFrameInPZ`. Enable the mod in the mod list of the game and restart the game. On the next start ZombieBuddy asks whether to allow the Java code of the mod. Allow it.
+Download the archive from the [latest release](https://code.phoresl.com/foresle/CleanFrameInPZ/releases/latest) and unpack it into `~/Zomboid/mods`, so that the mod lands in `~/Zomboid/mods/CleanFrameInPZ`.
+
+The mod runs as a Java agent, so the game has to be launched with the option `-javaagent:` followed by the full path to the mod's jar, `~/Zomboid/mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar`, with the home folder written out instead of `~`. For the GOG release on Linux, add the option as a separate entry of the `vmArgs` list in `ProjectZomboid64.json` in the folder where the game is installed. A game update overwrites this file, so add the option again after each update.
 
 ## Usage
 
@@ -22,7 +22,7 @@ While a game is running and not paused, the mod records it into `~/Zomboid/Video
 
 The video has the game sound as a separate FLAC track. The sound is the whole mix the player hears, so it includes music and the sounds of the interface. The picture and the sound are recorded into two separate files and joined into the video when the recording ends. If the game crashes or is killed before that, the two parts stay in the same folder as `.video.mkv` and `.audio.raw` files.
 
-When the game renders fewer frames per second than its frame rate limit, the mod repeats frames, so the video plays at the real speed. To keep only the frames the game rendered, which makes the video shorter, faster and silent, add `-Dclean_frame_in_pz.duplicate_frames=false` to the launch options where ZombieBuddy was added.
+When the game renders fewer frames per second than its frame rate limit, the mod repeats frames, so the video plays at the real speed. To keep only the frames the game rendered, which makes the video shorter, faster and silent, add `-Dclean_frame_in_pz.duplicate_frames=false` as one more launch option, the same way as `-javaagent:`.
 
 The mod writes its messages, for example why a video has no sound, to the game log `~/Zomboid/console.txt`. Show only the messages of the mod:
 
@@ -109,7 +109,7 @@ git rebase origin/main
 
 A pull request that finishes an issue has `Closes #<number>.` in its description. Commits do not carry it, because Forgejo closes the issue as soon as such a commit is pushed to any branch. The pull request is merged by fast-forward once CI passes, and its branch is deleted after the merge.
 
-Versions follow Semantic Versioning. MAJOR grows when an update breaks the way players set up or use the mod, such as a renamed `clean_frame_in_pz.duplicate_frames` option or a moved videos folder. MINOR grows when a release has at least one `feature/` change, PATCH otherwise.
+Versions follow Semantic Versioning. MAJOR grows when an update breaks the way players set up or use the mod, such as a renamed `clean_frame_in_pz.duplicate_frames` option, a moved jar or a moved videos folder. MINOR grows when a release has at least one `feature/` change, PATCH otherwise.
 
 The version is the release tag. The `modversion` field in `42/mod.info` stays `0.0.0`, and the build writes the tag into the copy that players receive. A release is an annotated tag pushed on `main`. The first line of the tag message is the release title without the version, and the text after an empty line is its introduction. A tag made without `--annotate` has no message of its own, so the release job fails and the release has to be created by hand.
 
