@@ -4,7 +4,7 @@ This document describes how CleanFrameInPZ takes the picture and the sound from 
 
 ## Picture
 
-The game draws each frame in two steps. The main game thread decides what to draw and fills a list of drawing commands, and a separate render thread later carries them out with OpenGL. The game draws its interface last, after the world and the names and speech shown over characters.
+The game draws each frame in two steps. The main game thread decides what to draw and fills a list of drawing commands, and a separate render thread later carries them out with OpenGL. The game draws its interface last, after the world and the names, speech and action progress bars shown over characters, so these are in the video.
 
 The mod is a Java agent, code that the game is launched with and that can change game classes as they load. It inserts a call to the mod at the start of the game method that begins drawing the interface. There the mod adds its own command to the list, between the world and the interface. When the render thread runs this command, the world is fully drawn and the interface is not, and the command copies the image.
 
