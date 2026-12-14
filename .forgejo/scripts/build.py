@@ -33,6 +33,7 @@ DEPENDENCIES_FOLDER: Path = BUILD_FOLDER / "dependencies"
 CLASSES_FOLDER: Path = BUILD_FOLDER / "classes"
 STUBS_SOURCE_FOLDER: Path = REPOSITORY_ROOT / "java" / "stubs"
 MOD_SOURCE_FOLDER: Path = REPOSITORY_ROOT / "java" / "src"
+LICENSE_PATH: Path = REPOSITORY_ROOT / "LICENSE"
 MOD_ID: str = "CleanFrameInPZ"
 MOD_PACKAGE_FOLDER: str = "com/phoresl/cleanframe"
 # Players point -javaagent: at this path inside the mod folder.
@@ -148,7 +149,7 @@ def compile_sources(
 
 def write_jar(classes_folder: Path) -> None:
     """
-    Pack the compiled mod classes into the jar with a Java agent manifest.
+    Pack the compiled mod classes, the agent manifest and the license into the jar.
 
     The jar may hold only the mod package, so a stray class stops the build, and
     it must hold the agent class that the manifest names.
@@ -176,6 +177,7 @@ def write_jar(classes_folder: Path) -> None:
             "META-INF/MANIFEST.MF",
             f"Manifest-Version: 1.0\nPremain-Class: {AGENT_CLASS}\n",
         )
+        jar.write(LICENSE_PATH, "META-INF/LICENSE")
         for class_file in class_files:
             jar.write(class_file, class_file.relative_to(classes_folder).as_posix())
 
@@ -248,9 +250,11 @@ def write_mod_version(mod_info: Path, version: str) -> None:
 
 def assemble(mod_folder: Path, version: str) -> None:
     """
-    Copy the shipped files into the mod folder and write the version into mod.info.
+    Copy the shipped files and the license into the mod folder, set the mod version.
     """
     version_folders: list[Path] = find_version_folders()
+    mod_folder.mkdir(parents=True)
+    shutil.copy2(LICENSE_PATH, mod_folder / LICENSE_PATH.name)
     for source_folder in [REPOSITORY_ROOT / "common", *version_folders]:
         target_folder: Path = mod_folder / source_folder.name
         # Every source folder is created, so an empty one is shipped as well.
