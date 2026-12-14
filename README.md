@@ -132,3 +132,7 @@ The release is then named `1.0.0 Clean frame recording`, and its description sta
 CI then runs the checks, builds the mod and publishes the Forgejo release with the mod archive attached. The release notes come from `git-cliff`, which groups commits by the first word of their subject, as set in `cliff.toml`.
 
 The release job needs a `FORGEJO_TOKEN` secret in the repository with the right to create releases.
+
+## License
+
+The repository is licensed under the [MIT License](LICENSE), except the poster images `common/poster.png`, `poster/frame_clean.png` and `poster/frame_with_ui.png`, which contain screenshots of Project Zomboid.
