@@ -152,11 +152,10 @@ public final class FrameCapture {
      */
     private static int countCopies(int framesPerSecond) {
         long nowNanoseconds = System.nanoTime();
-        long framePeriodNanoseconds = NANOSECONDS_PER_SECOND / framesPerSecond;
+        // After a pause or at the start the sound begins together with this frame, so this frame
+        // only starts the clock and the next one fills the time from here.
         long elapsedNanoseconds =
-                previousFrameNanoseconds == 0
-                        ? framePeriodNanoseconds
-                        : nowNanoseconds - previousFrameNanoseconds;
+                previousFrameNanoseconds == 0 ? 0 : nowNanoseconds - previousFrameNanoseconds;
         previousFrameNanoseconds = nowNanoseconds;
 
         if (!duplicateFrames) {
