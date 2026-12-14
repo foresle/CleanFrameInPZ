@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="right-half">
+      <rect x="512" y="252" width="512" height="576"/>
+    </clipPath>
+  </defs>
+
+  <g id="background" inkscape:groupmode="layer" inkscape:label="Фон">
+    <rect width="1024" height="1024" fill="#14100b"/>
+  </g>
+
+  <g id="heading" inkscape:groupmode="layer" inkscape:label="Заголовок" font-family="IBM Plex Sans Condensed" text-anchor="middle">
+    <text id="kicker" inkscape:label="Надпис над назвою" x="512" y="110" font-size="22" font-weight="500" letter-spacing="6.6" fill="#a39c9a">A PROJECT ZOMBOID MOD</text>
+    <text id="title" inkscape:label="Назва" x="512" y="210" font-size="88" font-weight="700" fill="#ecebed">CLEAN FRAME IN PZ</text>
+  </g>
+
+  <g id="frame-with-ui" inkscape:groupmode="layer" inkscape:label="Кадр з інтерфейсом">
+    <image x="0" y="252" width="1024" height="576" xlink:href="frame_with_ui.png" preserveAspectRatio="none"/>
+  </g>
+
+  <g id="clean-frame" inkscape:groupmode="layer" inkscape:label="Чистий кадр" clip-path="url(#right-half)">
+    <image x="0" y="252" width="1024" height="576" xlink:href="frame_clean.png" preserveAspectRatio="none"/>
+  </g>
+
+  <g id="divider" inkscape:groupmode="layer" inkscape:label="Лінія розрізу">
+    <rect x="511" y="252" width="2" height="576" fill="#ecebed"/>
+  </g>
+
+  <g id="frame-labels" inkscape:groupmode="layer" inkscape:label="Підписи на кадрі" font-family="IBM Plex Sans Condensed" font-size="26" font-weight="700" fill="#ecebed">
+    <g id="label-you-see" inkscape:label="Ліворуч">
+      <rect id="plate-you-see" inkscape:label="Підкладка" x="24" y="686" width="122" height="46" fill="#14100b" fill-opacity="0.85"/>
+      <text id="text-you-see" x="38" y="718">YOU SEE</text>
+    </g>
+    <g id="label-your-video-gets" inkscape:label="Праворуч">
+      <rect id="plate-your-video-gets" inkscape:label="Підкладка" x="766" y="686" width="234" height="46" fill="#14100b" fill-opacity="0.85"/>
+      <text id="text-your-video-gets" x="986" y="718" text-anchor="end">YOUR VIDEO GETS</text>
+    </g>
+  </g>
+
+  <g id="tagline" inkscape:groupmode="layer" inkscape:label="Гасло" font-family="IBM Plex Sans Condensed" text-anchor="middle">
+    <text id="tagline-text" x="512" y="892" font-size="40" font-weight="700" fill="#ecebed">YOU SEE THE UI. YOUR VIDEO DOESN'T.</text>
+  </g>
+
+  <g id="authorship" inkscape:groupmode="layer" inkscape:label="Авторство" font-family="IBM Plex Sans Condensed" text-anchor="middle">
+    <text id="authorship-text" x="512" y="938" font-size="26" font-weight="500" fill="#a39c9a">a mod by foresle</text>
+  </g>
+</svg>
