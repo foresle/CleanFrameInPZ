@@ -40,7 +40,7 @@ Development needs `uv` and JDK 25. The scripts run with the Python that `uv` pro
 
 The Java code is compiled against stubs of the game classes in `java/stubs`, because the game's jar cannot be shipped in the repository. When a game update changes a class member that the mod uses, update its stub together with the mod.
 
-Build the mod, passing the version to write into `mod.info`. The jar goes to `42/media/java/client`, and the mod folder with its archive goes to `build/`:
+Build the mod, passing the version to write into the built copy of `mod.info`. The jar goes to `42/media/java/client`, and the mod folder with its archive goes to `build/`:
 
 ```fish
 uv run .forgejo/scripts/build.py 1.0.0
