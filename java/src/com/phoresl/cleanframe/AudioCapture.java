@@ -91,16 +91,19 @@ final class AudioCapture {
     }
 
     /**
-     * Checks that the game exposes its sound as expected and prepares a capture into {@code path}
-     * without creating the file yet. Throws when the sound is not available.
+     * Checks that the game exposes its sound as expected and prepares a capture into a file of
+     * {@code directory} without creating it yet. Throws when the sound is not available.
+     *
+     * <p>The raw file has no header, so its name carries the sample rate. Without it, the parts
+     * left by a crash could not be joined by hand.
      */
-    static AudioCapture prepare(Path path) {
+    static AudioCapture prepare(Path directory, String baseName) {
         if (integration == null) {
             SymbolLookup library = SymbolLookup.libraryLookup(INTEGRATION_LIBRARY, Arena.global());
             sampleRate = readSampleRate(library);
             integration = library;
         }
-        return new AudioCapture(path);
+        return new AudioCapture(directory.resolve(baseName + "." + sampleRate + "hz.audio.raw"));
     }
 
     /**

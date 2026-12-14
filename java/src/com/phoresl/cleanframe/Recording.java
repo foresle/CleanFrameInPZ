@@ -98,7 +98,7 @@ public final class Recording {
         AudioCapture audio = null;
         if (withSound) {
             try {
-                audio = AudioCapture.prepare(directory.resolve(baseName + ".audio.raw"));
+                audio = AudioCapture.prepare(directory, baseName);
             } catch (RuntimeException exception) {
                 FrameCapture.log(
                         "Can't capture the sound, recording without it: " + exception + ".");
