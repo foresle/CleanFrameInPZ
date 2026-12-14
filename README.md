@@ -14,6 +14,8 @@ Download the archive from the [latest release](https://code.phoresl.com/foresle/
 
 The mod runs as a Java agent, so the game has to be launched with the option `-javaagent:` followed by the full path to the mod's jar, `~/Zomboid/mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar`, with the home folder written out instead of `~`. For the GOG release on Linux, add the option as a separate entry of the `vmArgs` list in `ProjectZomboid64.json` in the folder where the game is installed. A game update overwrites this file, so add the option again after each update.
 
+Start the game and enable the mod in the mod list of every save you want to record, because the mod records only the saves that have it in their mod list. To record on a multiplayer server, the server has to have the mod in its mod list as well.
+
 ## Usage
 
 Set a frame rate limit in the display options of the game, because the mod does not record with an uncapped frame rate.

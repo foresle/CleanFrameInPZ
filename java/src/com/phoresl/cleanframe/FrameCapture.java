@@ -20,7 +20,9 @@ import java.nio.file.Path;
  * runs faster than real time.
  */
 public final class FrameCapture {
-    private static final String LOG_PREFIX = "[CleanFrameInPZ] ";
+    // Must match id in mod.info.
+    private static final String MOD_ID = "CleanFrameInPZ";
+    private static final String LOG_PREFIX = "[" + MOD_ID + "] ";
     private static final String DUPLICATE_FRAMES_PROPERTY = "clean_frame_in_pz.duplicate_frames";
     private static final String VIDEOS_DIRECTORY_NAME = "Videos";
     private static final long NANOSECONDS_PER_SECOND = 1_000_000_000L;
@@ -166,6 +168,12 @@ public final class FrameCapture {
     }
 
     private static boolean startRecording(int width, int height, int framesPerSecond) {
+        // The agent runs in every save, so only the mod list of the save tells whether to
+        // record it.
+        if (!ZomboidFileSystem.instance.getModIDs().contains(MOD_ID)) {
+            log("The mod is off in the mod list of this save, nothing is recorded.");
+            return false;
+        }
         String duplicateFramesValue = System.getProperty(DUPLICATE_FRAMES_PROPERTY, "true");
         switch (duplicateFramesValue) {
             case "true" -> duplicateFrames = true;
