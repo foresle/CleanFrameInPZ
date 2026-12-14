@@ -1,6 +1,6 @@
 name=Clean Frame
 id=CleanFrameInPZ
-description=Prototype. Records the game world without UI to a video through ffmpeg. Needs the game launched with the -javaagent option, see the README.
+description=Records the game world without UI to a video through ffmpeg. Needs the game launched with the -javaagent option, see the README.
 author=Orest Smertnyi (foresle)
 category=features
 modversion=0.0.0
