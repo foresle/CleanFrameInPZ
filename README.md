@@ -163,7 +163,7 @@ CI then runs the checks, builds the mod and publishes the Forgejo release with t
 
 The release job needs a `FORGEJO_TOKEN` secret in the repository with the right to create releases.
 
-The Steam Workshop item is published by hand after the release, from the release tag. Publishing needs JDK 25 for the build and `steamcmd`, which asks for the password and the Steam Guard code of the account in the terminal. Publish release 1.0.0 with the account `player`:
+The Steam Workshop item is published by hand after the release, from the release tag. Publishing needs JDK 25 for the build and `steamcmd`, which asks for the password and the Steam Guard code of the account in the terminal. SteamCMD keeps its own files and the saved login in `~/.local/share/CleanFrameInPZ/steamcmd`, apart from the Steam client. Close the Steam client before publishing, because SteamCMD signs in with the same account. Publish release 1.0.0 with the account `player`:
 
 ```fish
 git switch --detach 1.0.0

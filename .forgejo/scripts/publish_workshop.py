@@ -8,6 +8,7 @@ itself, so the script never sees them.
 """
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -19,6 +20,11 @@ BUILD_SCRIPT_PATH: Path = REPOSITORY_ROOT / ".forgejo" / "scripts" / "build.py"
 # Must match the layout that build.py writes with --workshop.
 CONTENT_FOLDER: Path = REPOSITORY_ROOT / "build" / "Contents"
 VDF_PATH: Path = REPOSITORY_ROOT / "build" / "workshop_item.vdf"
+# SteamCMD installs and updates itself under the home folder, and the NixOS package does
+# so inside the Steam root of the desktop client, which can break the running client. A
+# home folder of its own keeps the two apart, and it lies outside build, which every
+# build clears, so the login that SteamCMD caches survives between publications.
+STEAMCMD_HOME: Path = Path.home() / ".local" / "share" / "CleanFrameInPZ" / "steamcmd"
 PREVIEW_PATH: Path = REPOSITORY_ROOT / "common" / "poster.png"
 MOD_INFO_PATH: Path = REPOSITORY_ROOT / "42" / "mod.info"
 WORKSHOP_FOLDER: Path = REPOSITORY_ROOT / "workshop"
@@ -160,6 +166,11 @@ def main() -> None:
     )
     write_vdf(published_file_id, arguments.change_note)
     print(f"Wrote {VDF_PATH.relative_to(REPOSITORY_ROOT)}.")
+    STEAMCMD_HOME.mkdir(parents=True, exist_ok=True)
+    steamcmd_environment: dict[str, str] = {
+        **os.environ,
+        "HOME": str(STEAMCMD_HOME),
+    }
     # The command consists of SteamCMD, the account name and a path of the repository.
     subprocess.run(  # noqa: S603
         [
@@ -171,6 +182,7 @@ def main() -> None:
             "+quit",
         ],
         check=True,
+        env=steamcmd_environment,
     )
 
     uploaded_file_id: str = read_vdf_published_file_id()
