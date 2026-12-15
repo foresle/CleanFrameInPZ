@@ -4,15 +4,43 @@ A Project Zomboid mod that records gameplay to a video file without the interfac
 
 The interface covers a large part of the screen, which gets in the way when the footage is later cut and edited into videos or kept as a long recording. Hiding the interface while playing does not help much: it is easy to forget to bring it back, miss something important and get the character killed. With the mod you play with the interface as usual, and every frame goes to the video before the interface is drawn over it.
 
+A short overview of the mod is in the [video on YouTube](https://www.youtube.com/watch?v=u8LnBJ5KCpI).
+
 ## Installation
 
-The mod has been tested only with the GOG release of Project Zomboid 42.22 on NixOS. The steps below are general for Linux, because the details differ between distributions, and the launch option step is given for the GOG release. Windows support is not planned: the author does not use Windows and does not recommend it to anyone. If you get the mod working on Windows, let the author know, and the support can be added.
+The mod has been tested only with the GOG release of Project Zomboid 42.22 on NixOS. The steps below are general for Linux, because the details differ between distributions. Windows support is not planned: the author does not use Windows and does not recommend it to anyone. If you get the mod working on Windows, let the author know, and the support can be added.
 
 Install `ffmpeg` with `libx264` support from the packages of your distribution, so that the `ffmpeg` command works in a terminal. The mod runs it to encode the videos.
 
-Download the archive from the [latest release](https://code.phoresl.com/foresle/CleanFrameInPZ/releases/latest) and unpack it into `~/Zomboid/mods`, so that the mod lands in `~/Zomboid/mods/CleanFrameInPZ`.
+The mod runs as a Java agent, so the game has to be launched with the option `-javaagent:` followed by the full path to the mod's jar, with the home folder written out instead of `~`. Where the mod is installed and where the option is added depend on the store the game comes from.
 
-The mod runs as a Java agent, so the game has to be launched with the option `-javaagent:` followed by the full path to the mod's jar, `~/Zomboid/mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar`, with the home folder written out instead of `~`. For the GOG release on Linux, add the option as a separate entry of the `vmArgs` list in `ProjectZomboid64.json` in the folder where the game is installed. A game update overwrites this file, so add the option again after each update.
+### GOG
+
+Download the archive from the [latest release](https://code.phoresl.com/foresle/CleanFrameInPZ/releases/latest) and unpack it into `~/Zomboid/mods`, so that the mod lands in `~/Zomboid/mods/CleanFrameInPZ`. The jar is then at `~/Zomboid/mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar`.
+
+Add the `-javaagent:` option as a separate entry of the `vmArgs` list in `ProjectZomboid64.json` in the folder where the game is installed. A game update overwrites this file, so add the option again after each update.
+
+For example, with the home folder `/home/player`, the entry is:
+
+```
+"-javaagent:/home/player/Zomboid/mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar"
+```
+
+### Steam
+
+Subscribe to the mod on its [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=<ID>). In the folder where Steam stores the downloaded mod, the jar is at `mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar`.
+
+Add the `-javaagent:` option to the launch options of Project Zomboid, as [Steam Support](https://help.steampowered.com/faqs/view/7D01-D2DD-D75E-2955) describes. In the launch options, `-javaagent:` goes before `--` and any game options go after it, as described in [Startup parameters](https://pzwiki.net/wiki/Startup_Parameters) on PZwiki.
+
+For example, with the Steam library in `~/.local/share/Steam` and the home folder `/home/player`, the launch options are:
+
+```
+-javaagent:/home/player/.local/share/Steam/steamapps/workshop/content/108600/<ID>/mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar --
+```
+
+The Steam library can be in another folder on your system, so replace the path with the one where Steam stored the mod.
+
+### Enabling the mod
 
 Start the game and enable the mod in the mod list of every save you want to record, because the mod records only the saves that have it in their mod list. To record on a multiplayer server, the server has to have the mod in its mod list as well.
 
