@@ -172,6 +172,8 @@ uv run .forgejo/scripts/publish_workshop.py 1.0.0 --steam-login player --change-
 
 The first publication creates a private item and writes its ID to `workshop/published_file_id.txt`. Commit the file through a pull request, so that later publications update the same item.
 
+Steam keeps a separate description of the item for each language, and the script uploads the English and the Ukrainian descriptions together into the English one, with a horizontal rule between them. After each publication, open Edit Title & Description on the item page, cut the Ukrainian part from the English description and paste it into the Ukrainian one.
+
 ## License
 
 The repository is licensed under the [MIT License](LICENSE), except the poster images `common/poster.png`, `poster/frame_clean.png` and `poster/frame_with_ui.png`, which contain screenshots of Project Zomboid.
