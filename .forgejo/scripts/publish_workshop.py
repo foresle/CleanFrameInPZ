@@ -83,10 +83,9 @@ def read_description() -> str:
 
 def quote_vdf_value(value: str) -> str:
     """
-    Return a value as a quoted VDF string with its backslashes and quotes escaped.
+    Return a value as a quoted VDF string.
     """
-    escaped_value: str = value.replace("\\", "\\\\").replace('"', '\\"')
-    return f'"{escaped_value}"'
+    return f'"{value}"'
 
 
 def write_vdf(published_file_id: str, change_note: str) -> None:
@@ -106,6 +105,12 @@ def write_vdf(published_file_id: str, change_note: str) -> None:
     # chosen on the Workshop page.
     if published_file_id == "0":
         fields["visibility"] = PRIVATE_VISIBILITY
+    # SteamCMD reads the VDF without escape sequences, so a double quote would end the
+    # value early and cut the rest of it off.
+    for key, value in fields.items():
+        if '"' in value:
+            message: str = f"The {key} field has a double quote, remove it."
+            raise ValueError(message)
     lines: list[str] = ['"workshopitem"', "{"]
     lines += [
         f"\t{quote_vdf_value(key)}\t{quote_vdf_value(value)}"
