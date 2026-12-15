@@ -1,5 +1,7 @@
 # CleanFrameInPZ
 
+[![Release](https://img.shields.io/gitea/v/release/foresle/CleanFrameInPZ?gitea_url=https%3A%2F%2Fcode.phoresl.com&color=a8d8b9&label=Release)](https://code.phoresl.com/foresle/CleanFrameInPZ/releases/latest) [![Steam subscriptions](https://img.shields.io/steam/subscriptions/<ID>?color=a7c7e7&label=Subscriptions)](https://steamcommunity.com/sharedfiles/filedetails/?id=<ID>) [![Steam update date](https://img.shields.io/steam/update-date/<ID>?color=f7b7c3&label=Update%20date)](https://steamcommunity.com/sharedfiles/filedetails/?id=<ID>) [![Project Zomboid](https://img.shields.io/badge/Project%20Zomboid-42.22%2B-fdd9a0)](https://projectzomboid.com)
+
 A Project Zomboid mod that records gameplay to a video file without the interface.
 
 The interface covers a large part of the screen, which gets in the way when the footage is later cut and edited into videos or kept as a long recording. Hiding the interface while playing does not help much: it is easy to forget to bring it back, miss something important and get the character killed. With the mod you play with the interface as usual, and every frame goes to the video before the interface is drawn over it.
