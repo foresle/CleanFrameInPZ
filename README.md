@@ -1,6 +1,6 @@
 # CleanFrameInPZ
 
-[![Release](https://img.shields.io/gitea/v/release/foresle/CleanFrameInPZ?gitea_url=https%3A%2F%2Fcode.phoresl.com&color=a8d8b9&label=Release)](https://code.phoresl.com/foresle/CleanFrameInPZ/releases/latest) [![Steam subscriptions](https://img.shields.io/steam/subscriptions/<ID>?color=a7c7e7&label=Subscriptions)](https://steamcommunity.com/sharedfiles/filedetails/?id=<ID>) [![Steam update date](https://img.shields.io/steam/update-date/<ID>?color=f7b7c3&label=Update%20date)](https://steamcommunity.com/sharedfiles/filedetails/?id=<ID>) [![Project Zomboid](https://img.shields.io/badge/Project%20Zomboid-42.22%2B-fdd9a0)](https://projectzomboid.com)
+[![Release](https://img.shields.io/gitea/v/release/foresle/CleanFrameInPZ?gitea_url=https%3A%2F%2Fcode.phoresl.com&color=a8d8b9&label=Release)](https://code.phoresl.com/foresle/CleanFrameInPZ/releases/latest) [![Steam subscriptions](https://img.shields.io/steam/subscriptions/3856644122?color=a7c7e7&label=Subscriptions)](https://steamcommunity.com/sharedfiles/filedetails/?id=3856644122) [![Steam update date](https://img.shields.io/steam/update-date/3856644122?color=f7b7c3&label=Update%20date)](https://steamcommunity.com/sharedfiles/filedetails/?id=3856644122) [![Project Zomboid](https://img.shields.io/badge/Project%20Zomboid-42.22%2B-fdd9a0)](https://projectzomboid.com)
 
 A Project Zomboid mod that records gameplay to a video file without the interface.
 
@@ -30,14 +30,14 @@ For example, with the home folder `/home/player`, the entry is:
 
 ### Steam
 
-Subscribe to the mod on its [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=<ID>). In the folder where Steam stores the downloaded mod, the jar is at `mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar`.
+Subscribe to the mod on its [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3856644122). In the folder where Steam stores the downloaded mod, the jar is at `mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar`.
 
 Add the `-javaagent:` option to the launch options of Project Zomboid, as [Steam Support](https://help.steampowered.com/faqs/view/7D01-D2DD-D75E-2955) describes. In the launch options, `-javaagent:` goes before `--` and any game options go after it, as described in [Startup parameters](https://pzwiki.net/wiki/Startup_Parameters) on PZwiki.
 
 For example, with the Steam library in `~/.local/share/Steam` and the home folder `/home/player`, the launch options are:
 
 ```
--javaagent:/home/player/.local/share/Steam/steamapps/workshop/content/108600/<ID>/mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar --
+-javaagent:/home/player/.local/share/Steam/steamapps/workshop/content/108600/3856644122/mods/CleanFrameInPZ/42/media/java/client/CleanFrameInPZ.jar --
 ```
 
 The Steam library can be in another folder on your system, so replace the path with the one where Steam stored the mod.
